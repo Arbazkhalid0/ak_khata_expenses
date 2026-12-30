@@ -1,5 +1,7 @@
 (() => {
   const { safeNum, loadAll, saveAll } = AKStorage;
+  const icon = (name) => (typeof AKIcons !== "undefined" ? AKIcons.get(name) : "");
+
   let state = loadAll();
   let activeTab = "home";
   let udhaarSubTab = "shops";
@@ -48,7 +50,7 @@
 
     const catCards = state.categories.map(c => `
       <button class="cat-card" data-cat-expense="${c.id}" type="button">
-        <div class="cat-icon" style="background:${c.color}18;color:${c.color};">${c.name[0]}</div>
+        <div class="cat-icon" style="background:${c.color}18;color:${c.color};">${icon(c.id) || c.name[0]}</div>
         <div>
           <div style="font-weight:700;font-size:0.9rem;">${c.name}</div>
           <div class="urdu-note">${c.urdu || ""}</div>
@@ -60,7 +62,7 @@
       <section class="bento-hero">
         <div class="hero-top">
           <span class="hero-label">Available Balance</span>
-          <span class="badge-pill badge-gold">AK V6</span>
+          <span class="badge-pill badge-gold">${icon("wallet")} AK V6</span>
         </div>
         <div class="hero-balance">${fmt(state.stats.balance)}</div>
         <div class="hero-actions">
@@ -71,23 +73,23 @@
 
       <section class="bento-row">
         <div class="mini-card">
-          <div class="mini-label">Total Income</div>
+          <div class="mini-label">${icon("income")} Total Income</div>
           <div class="mini-val val-inc">${fmt(state.stats.totalIncome)}</div>
         </div>
         <div class="mini-card">
-          <div class="mini-label">Total Expense</div>
+          <div class="mini-label">${icon("expense")} Total Expense</div>
           <div class="mini-val val-exp">${fmt(state.stats.totalExpense)}</div>
         </div>
       </section>
 
       <section class="cat-grid">
         <button class="cat-card" id="openShopsTab" type="button">
-          <div class="cat-icon" style="background:#fef3c7;color:#92400e;">S</div>
+          <div class="cat-icon" style="background:#fef3c7;color:#92400e;">${icon("shop")}</div>
           <div style="font-weight:800;">Shop Udhaar</div>
           <span class="badge-pill badge-pay">${fmt(shopDue)}</span>
         </button>
         <button class="cat-card" id="openPeopleTab" type="button">
-          <div class="cat-icon" style="background:#d1fae5;color:#065f46;">P</div>
+          <div class="cat-icon" style="background:#d1fae5;color:#065f46;">${icon("people")}</div>
           <div style="font-weight:800;">People Khata</div>
           <div class="row-actions" style="margin:0;">
             <span class="badge-pill badge-rec">+${fmt(peopleRec)}</span>
@@ -108,9 +110,12 @@
     const shopRows = state.shops.length ? state.shops.map(s => `
       <div class="list-card">
         <div class="row-between">
-          <div>
-            <div style="font-weight:800;">${s.name}</div>
-            <div style="font-size:0.78rem;color:var(--muted);">${s.owner || ""} • ${s.phone || ""}</div>
+          <div style="display:flex;align-items:center;gap:10px;">
+            <div class="cat-icon" style="background:#fef3c7;color:#92400e;">${icon("shop")}</div>
+            <div>
+              <div style="font-weight:800;">${s.name}</div>
+              <div style="font-size:0.78rem;color:var(--muted);">${s.owner || ""} • ${s.phone || ""}</div>
+            </div>
           </div>
           <span class="badge-pill badge-pay">${fmt(s.balance)}</span>
         </div>
@@ -118,7 +123,7 @@
           <button class="chip-btn" data-shop-udhaar="${s.id}">+ Udhaar</button>
           <button class="chip-btn" data-shop-pay="${s.id}">Pay Bill</button>
           <button class="chip-btn" data-shop-edit="${s.id}">Edit</button>
-          ${s.phone ? `<a class="chip-btn" href="tel:${s.phone}">Call</a><a class="chip-btn" target="_blank" href="https://wa.me/${s.phone.replace(/\D/g, "")}">WhatsApp</a>` : ""}
+          ${s.phone ? `<a class="chip-btn" href="tel:${s.phone}">Call</a><a class="chip-btn" target="_blank" rel="noopener" href="https://wa.me/${s.phone.replace(/\D/g, "")}">WhatsApp</a>` : ""}
         </div>
       </div>
     `).join("") : `<div class="list-card">No shops added yet.</div>`;
@@ -129,16 +134,19 @@
       return `
         <div class="list-card">
           <div class="row-between">
-            <div>
-              <div style="font-weight:800;">${p.name}</div>
-              <div style="font-size:0.78rem;color:var(--muted);">${p.phone || ""}</div>
+            <div style="display:flex;align-items:center;gap:10px;">
+              <div class="cat-icon" style="background:#d1fae5;color:#065f46;">${icon("people")}</div>
+              <div>
+                <div style="font-weight:800;">${p.name}</div>
+                <div style="font-size:0.78rem;color:var(--muted);">${p.phone || ""}</div>
+              </div>
             </div>
             <span class="badge-pill ${isRec ? "badge-rec" : "badge-pay"}">${isRec ? "Receivable" : "Payable"} ${fmt(Math.abs(bal))}</span>
           </div>
           <div class="row-actions">
             <button class="chip-btn" data-person-give="${p.id}">Gave (لینے ہیں)</button>
             <button class="chip-btn" data-person-take="${p.id}">Took (دینے ہیں)</button>
-            ${p.phone ? `<a class="chip-btn" href="tel:${p.phone}">Call</a><a class="chip-btn" target="_blank" href="https://wa.me/${p.phone.replace(/\D/g, "")}">WhatsApp</a>` : ""}
+            ${p.phone ? `<a class="chip-btn" href="tel:${p.phone}">Call</a><a class="chip-btn" target="_blank" rel="noopener" href="https://wa.me/${p.phone.replace(/\D/g, "")}">WhatsApp</a>` : ""}
           </div>
         </div>
       `;
@@ -266,10 +274,10 @@
     openModal(`
       <h3 style="margin:0 0 12px;">Quick Actions</h3>
       <div class="cat-grid">
-        <button class="cat-card" id="qaInc" type="button"><strong>+ Income</strong><span class="urdu-note">آمدنی</span></button>
-        <button class="cat-card" id="qaExp" type="button"><strong>- Expense</strong><span class="urdu-note">خرچ</span></button>
-        <button class="cat-card" id="qaShop" type="button"><strong>Shop Udhaar</strong><span class="urdu-note">دکان</span></button>
-        <button class="cat-card" id="qaPerson" type="button"><strong>People Khata</strong><span class="urdu-note">افراد</span></button>
+        <button class="cat-card" id="qaInc" type="button"><div class="cat-icon" style="background:#d1fae5;color:#065f46;">${icon("income")}</div><strong>+ Income</strong><span class="urdu-note">آمدنی</span></button>
+        <button class="cat-card" id="qaExp" type="button"><div class="cat-icon" style="background:#fee2e2;color:#991b1b;">${icon("expense")}</div><strong>- Expense</strong><span class="urdu-note">خرچ</span></button>
+        <button class="cat-card" id="qaShop" type="button"><div class="cat-icon" style="background:#fef3c7;color:#92400e;">${icon("shop")}</div><strong>Shop Udhaar</strong><span class="urdu-note">دکان</span></button>
+        <button class="cat-card" id="qaPerson" type="button"><div class="cat-icon" style="background:#e0f2fe;color:#075985;">${icon("people")}</div><strong>People Khata</strong><span class="urdu-note">افراد</span></button>
       </div>
     `);
     modalCard.querySelector("#qaInc").onclick = () => { closeModal(); openIncomeModal(); };
@@ -396,7 +404,7 @@
     if (t.id === "btnNewLedger") return udhaarSubTab === "shops" ? openShopModal() : openPersonModal();
     if (t.id === "btnExportJson") return exportBackup();
     if (t.id === "btnResetAll") {
-      if (confirm("Reset all data?")) { state = loadAll(); localStorage.clear(); state = loadAll(); persistAndRender(); toast("Reset complete"); }
+      if (confirm("Reset all data?")) { localStorage.clear(); state = loadAll(); persistAndRender(); toast("Reset complete"); }
     }
     if (t.id === "btnClearHistory") {
       state.history = [];
@@ -467,10 +475,11 @@
     }
   });
 
+  if ("serviceWorker" in navigator) {
+    window.addEventListener("load", () => {
+      navigator.serviceWorker.register("./service-worker.js").catch(() => {});
+    });
+  }
+
   render();
 })();
-if ("serviceWorker" in navigator) {
-  window.addEventListener("load", () => {
-    navigator.serviceWorker.register("./service-worker.js").catch(() => {});
-  });
-}
