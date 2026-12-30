@@ -1,11 +1,15 @@
 {
-  "name":"AK Khata — Expense & Udhaar Manager",
-  "short_name":"AK Khata",
-  "description":"Personal expense and ledger manager",
-  "start_url":"./",
-  "scope":"./",
-  "display":"standalone",
-  "orientation":"portrait",
-  "background_color":"#f3f1ed",
-  "theme_color":"#0b1222"
+  "name": "AK Khata v8.0 — Financial Ledger",
+  "short_name": "AK Khata",
+  "description": "Personal & Business Khata Management System with isolated Shop and People ledgers.",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#F3F1EB",
+  "theme_color": "#101525",
+  "icons": [
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any maskable" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
+  ]
 }
