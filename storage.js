@@ -1,74 +1,208 @@
 const AKStorage = (() => {
-  const KEYS = { stats:"ak_v6_stats", history:"ak_v6_history", shops:"ak_v6_shops", people:"ak_v6_people", categories:"ak_v6_categories", opening:"ak_v7_opening", openingIncome:"ak_v7_opening_income", openingExpense:"ak_v7_opening_expense" };
-  const defaults = {
-    stats:{balance:0,totalIncome:0,totalExpense:0}, history:[], shops:[], people:[],
-    categories:[
-      {id:"bills",name:"Bills & Utilities",urdu:"بلوں کی ادائیگی",color:"#168fc0",icon:"bills"},
-      {id:"grocery",name:"Grocery / Ration",urdu:"راشن و شاپنگ",color:"#159b78",icon:"grocery"},
-      {id:"travel",name:"Travel & Fuel",urdu:"سفر اور پٹرول",color:"#c38a22",icon:"travel"},
-      {id:"meals",name:"Tea & Meals",urdu:"چائے اور کھانا",color:"#a45b40",icon:"meals"}
-    ]
+  const KEY = "ak_v8_db";
+  const LEGACY_KEYS = {
+    stats: "ak_v6_stats",
+    history: "ak_v6_history",
+    shops: "ak_v6_shops",
+    people: "ak_v6_people",
+    categories: "ak_v6_categories"
   };
-  const safeNum = v => Number.isFinite(Number(v)) ? Number(v) : 0;
-  const clone = v => JSON.parse(JSON.stringify(v));
-  function read(key,fallback){try{const raw=localStorage.getItem(key);return raw===null?clone(fallback):JSON.parse(raw)??clone(fallback)}catch{return clone(fallback)}}
-  function write(key,value){localStorage.setItem(key,JSON.stringify(value))}
-  function loadAll(){
-    const oldStats=read(KEYS.stats,defaults.stats);
-    const state={
-      stats:{balance:safeNum(oldStats.balance),totalIncome:safeNum(oldStats.totalIncome),totalExpense:safeNum(oldStats.totalExpense)},
-      history:read(KEYS.history,defaults.history),shops:read(KEYS.shops,defaults.shops),people:read(KEYS.people,defaults.people),categories:read(KEYS.categories,defaults.categories),
-      openingBalance:safeNum(read(KEYS.opening,0)), openingIncome:0, openingExpense:0
+
+  const DEFAULT_CATEGORIES = [
+    { id: "bills", name: "Bills & Utilities", urdu: "بلوں کی ادائیگی", active: true },
+    { id: "grocery", name: "Grocery / Ration", urdu: "راشن و شاپنگ", active: true },
+    { id: "transport", name: "Transport", urdu: "ٹرانسپورٹ", active: true },
+    { id: "fuel", name: "Fuel", urdu: "پٹرول / ڈیزل", active: true },
+    { id: "food", name: "Food", urdu: "کھانا پینا", active: true },
+    { id: "shopping", name: "Shopping", urdu: "خریداری", active: true },
+    { id: "medical", name: "Medical", urdu: "طبی اخراجات", active: true },
+    { id: "education", name: "Education", urdu: "تعلیم", active: true },
+    { id: "rent", name: "Rent", urdu: "کرایہ", active: true },
+    { id: "maintenance", name: "Maintenance", urdu: "مرمت", active: true },
+    { id: "other", name: "Other", urdu: "دیگر", active: true }
+  ];
+
+  const DEFAULT_SOURCES = ["Salary", "Business", "Freelance", "Gift", "Loan Return", "Other"];
+
+  const toMinor = (val) => {
+    const n = Number(val);
+    return Number.isFinite(n) ? Math.round(n * 100) : 0;
+  };
+  const fromMinor = (minor) => (Number.isFinite(Number(minor)) ? Number(minor) / 100 : 0);
+  const uid = (p = "tx") => `${p}_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 6)}`;
+
+  function defaultDB() {
+    return {
+      version: 8,
+      shops: [],
+      people: [],
+      transactions: [],
+      categories: structuredClone(DEFAULT_CATEGORIES),
+      incomeSources: [...DEFAULT_SOURCES],
+      archivedAccounts: [],
+      settings: { appName: "AK Khata", currency: "PKR", dateFormat: "DD/MM/YYYY", language: "en-ur", confirmDelete: true, lastBackup: null }
     };
-    state.history=Array.isArray(state.history)?state.history:[];
-    state.shops=Array.isArray(state.shops)?state.shops:[];
-    state.people=Array.isArray(state.people)?state.people:[];
-    state.categories=Array.isArray(state.categories)?state.categories:clone(defaults.categories);
-    // Upgrade older records without discarding the user's existing data.
-    state.history=state.history.map((h,i)=>{
-      const x={...h,id:h.id??`legacy-${i}`,date:Number(h.date)||Date.now(),amount:safeNum(h.amount),note:h.note??""};
-      if(x.type==="udhaar"){
-        const isShop=String(x.tag||"").toLowerCase().includes("shop");
-        x.type=isShop?"shop_due":(/\(Took\)\s*$/i.test(String(x.title||""))?"person_taken":"person_given");
-        x.cashDelta=0; // Legacy people-ledger entries did not change the cash balance.
-        x.entityType=isShop?"shop":"person";
-        const title=String(x.title||"");
-        const clean=title.replace(/\s*\((?:Udhaar|Paid|Gave|Took)\)\s*$/i,"");
-        const list=isShop?state.shops:state.people;
-        const found=list.find(e=>e.name===clean);
-        x.entityId=found?.id??null;x.entityName=clean;x.note=x.note||title;
-      } else if(x.type==="expense" && String(x.tag)==="Shop"){
-        x.type="shop_payment";x.cashDelta=-x.amount;x.entityType="shop";
-        const clean=String(x.title||"").replace(/\s*\(Paid\)\s*$/i,"");
-        const found=state.shops.find(e=>e.name===clean);x.entityId=found?.id??null;x.entityName=clean;
+  }
+
+  function migrateFromV6() {
+    try {
+      const db = defaultDB();
+      const stats = JSON.parse(localStorage.getItem(LEGACY_KEYS.stats) || "null");
+      const shops = JSON.parse(localStorage.getItem(LEGACY_KEYS.shops) || "[]");
+      const people = JSON.parse(localStorage.getItem(LEGACY_KEYS.people) || "[]");
+      const hist = JSON.parse(localStorage.getItem(LEGACY_KEYS.history) || "[]");
+
+      if (Array.isArray(shops)) {
+        db.shops = shops.map((s) => ({
+          id: String(s.id || uid("shop")), type: "shop", name: s.name || "Shop",
+          owner: s.owner || "", phone: s.phone || "", address: s.address || "", notes: s.notes || "",
+          createdAt: Date.now(), archived: false
+        }));
       }
-      return x;
-    });
-    // Preserve balances that may have survived an older "clear history" action.
-    state.shops.forEach(shop=>{
-      if(shop.openingBalance===undefined){
-        const movement=state.history.filter(h=>h.entityType==="shop"&&String(h.entityId)===String(shop.id)).reduce((v,h)=>v+(h.type==="shop_due"?h.amount:h.type==="shop_payment"?-h.amount:0),0);
-        shop.openingBalance=safeNum(shop.balance)-movement;
+      if (Array.isArray(people)) {
+        db.people = people.map((p) => ({
+          id: String(p.id || uid("person")), type: "person", name: p.name || "Person",
+          phone: p.phone || "", address: p.address || "", notes: p.notes || "",
+          createdAt: Date.now(), archived: false
+        }));
       }
-    });
-    state.people.forEach(person=>{
-      if(person.openingBalance===undefined){
-        const movement=state.history.filter(h=>h.entityType==="person"&&String(h.entityId)===String(person.id)).reduce((v,h)=>v+(["person_given","person_returned"].includes(h.type)?h.amount:["person_taken","person_received"].includes(h.type)?-h.amount:0),0);
-        person.openingBalance=safeNum(person.balance)-movement;
+      if (Array.isArray(hist) && hist.length) {
+        db.transactions = hist.map((h) => ({
+          id: String(h.id || uid("tx")),
+          type: h.type === "income" ? "income" : h.type === "expense" ? "expense" : "shop_udhaar",
+          accountId: null, accountType: "general",
+          amountMinor: Math.abs(toMinor(h.amount)),
+          category: h.tag || "Other", source: h.tag || "Other", paymentMethod: "Cash",
+          date: new Date(h.date || Date.now()).toISOString().slice(0, 10),
+          description: h.title || "", notes: "", createdAt: h.date || Date.now(), updatedAt: h.date || Date.now()
+        }));
       }
-    });
-    if(!localStorage.getItem(KEYS.opening)){
-      const net=state.history.reduce((sum,h)=>sum+safeNum(h.cashDelta??(h.type==="income"?h.amount:h.type==="expense"?-h.amount:0)),0);
-      state.openingBalance=state.stats.balance-net;
+      if (stats && !db.transactions.length) {
+        const inc = Math.max(0, toMinor(stats.totalIncome));
+        const exp = Math.max(0, toMinor(stats.totalExpense));
+        if (inc > 0) db.transactions.push({ id: uid("tx"), type: "income", accountId: null, accountType: "general", amountMinor: inc, source: "Opening", date: new Date().toISOString().slice(0, 10), description: "Opening Income", notes: "", createdAt: Date.now(), updatedAt: Date.now() });
+        if (exp > 0) db.transactions.push({ id: uid("tx"), type: "expense", accountId: null, accountType: "general", amountMinor: exp, category: "Other", date: new Date().toISOString().slice(0, 10), description: "Opening Expense", notes: "", createdAt: Date.now(), updatedAt: Date.now() });
+      }
+      return db;
+    } catch {
+      return defaultDB();
     }
-    const incomeInHistory=state.history.filter(h=>h.type==="income").reduce((v,h)=>v+safeNum(h.amount),0);
-    const expenseInHistory=state.history.filter(h=>["expense","shop_payment","person_given","person_returned"].includes(h.type)).reduce((v,h)=>v+safeNum(h.amount),0);
-    state.openingIncome=safeNum(read(KEYS.openingIncome,state.stats.totalIncome-incomeInHistory));
-    state.openingExpense=safeNum(read(KEYS.openingExpense,state.stats.totalExpense-expenseInHistory));
-    return state;
   }
-  function saveAll(s){
-    write(KEYS.stats,s.stats);write(KEYS.history,s.history);write(KEYS.shops,s.shops);write(KEYS.people,s.people);write(KEYS.categories,s.categories);write(KEYS.opening,s.openingBalance);write(KEYS.openingIncome,s.openingIncome);write(KEYS.openingExpense,s.openingExpense);
+
+  function load() {
+    try {
+      const raw = localStorage.getItem(KEY);
+      if (!raw) {
+        const migrated = migrateFromV6();
+        save(migrated);
+        return migrated;
+      }
+      const parsed = JSON.parse(raw);
+      return { ...defaultDB(), ...parsed, settings: { ...defaultDB().settings, ...(parsed.settings || {}) } };
+    } catch {
+      return defaultDB();
+    }
   }
-  return {KEYS,defaults,safeNum,loadAll,saveAll};
+
+  function save(db) {
+    try { localStorage.setItem(KEY, JSON.stringify(db)); } catch {}
+  }
+
+  function computeShopSummary(db, shopId) {
+    const txs = db.transactions.filter((t) => t.accountType === "shop" && t.accountId === shopId);
+    let udhaarMinor = 0, paidMinor = 0, lastDate = null;
+    for (const t of txs) {
+      if (!lastDate || t.date > lastDate) lastDate = t.date;
+      if (t.type === "shop_udhaar" || t.type === "shop_purchase") udhaarMinor += t.amountMinor;
+      else if (t.type === "shop_payment") paidMinor += t.amountMinor;
+      else if (t.type === "shop_adjustment") udhaarMinor += t.amountMinor;
+    }
+    const netMinor = udhaarMinor - paidMinor;
+    return {
+      totalUdhaarMinor: udhaarMinor,
+      totalPaidMinor: paidMinor,
+      outstandingMinor: Math.max(0, netMinor),
+      creditMinor: Math.max(0, -netMinor),
+      netMinor,
+      count: txs.length,
+      lastDate,
+      transactions: txs.sort((a, b) => b.createdAt - a.createdAt)
+    };
+  }
+
+  function computePersonSummary(db, personId) {
+    const txs = db.transactions.filter((t) => t.accountType === "person" && t.accountId === personId);
+    let gaveMinor = 0, tookMinor = 0, recvMinor = 0, paidMinor = 0, adjMinor = 0, lastDate = null;
+    for (const t of txs) {
+      if (!lastDate || t.date > lastDate) lastDate = t.date;
+      if (t.type === "person_gave") gaveMinor += t.amountMinor;
+      else if (t.type === "person_took") tookMinor += t.amountMinor;
+      else if (t.type === "person_received") recvMinor += t.amountMinor;
+      else if (t.type === "person_paid") paidMinor += t.amountMinor;
+      else if (t.type === "person_adjustment") adjMinor += t.amountMinor;
+    }
+    const netMinor = gaveMinor - tookMinor - recvMinor + paidMinor + adjMinor;
+    return {
+      gaveMinor, tookMinor, recvMinor, paidMinor, adjMinor, netMinor,
+      receivableMinor: Math.max(0, netMinor),
+      payableMinor: Math.max(0, -netMinor),
+      count: txs.length,
+      lastDate,
+      transactions: txs.sort((a, b) => b.createdAt - a.createdAt)
+    };
+  }
+
+  function computeDashboard(db, range = "all", customStart = "", customEnd = "") {
+    const now = new Date();
+    const startOfDay = new Date(now.getFullYear(), now.getMonth(), now.getDate()).toISOString().slice(0, 10);
+    const weekAgo = new Date(now.getTime() - 7 * 864e5).toISOString().slice(0, 10);
+    const monthStart = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-01`;
+    const yearStart = `${now.getFullYear()}-01-01`;
+
+    const inRange = (d) => {
+      if (range === "today") return d >= startOfDay;
+      if (range === "week") return d >= weekAgo;
+      if (range === "month") return d >= monthStart;
+      if (range === "year") return d >= yearStart;
+      if (range === "custom") return (!customStart || d >= customStart) && (!customEnd || d <= customEnd);
+      return true;
+    };
+
+    const filtered = db.transactions.filter((t) => inRange(t.date));
+    let incomeMinor = 0, expenseMinor = 0, highestExpenseMinor = 0;
+    const byCategory = {}, bySource = {};
+
+    for (const t of filtered) {
+      if (t.type === "income") {
+        incomeMinor += t.amountMinor;
+        const src = t.source || "Other";
+        bySource[src] = (bySource[src] || 0) + t.amountMinor;
+      } else if (t.type === "expense") {
+        expenseMinor += t.amountMinor;
+        if (t.amountMinor > highestExpenseMinor) highestExpenseMinor = t.amountMinor;
+        const cat = t.category || "Other";
+        byCategory[cat] = (byCategory[cat] || 0) + t.amountMinor;
+      }
+    }
+
+    const activeShops = db.shops.filter((s) => !s.archived);
+    const activePeople = db.people.filter((p) => !p.archived);
+    let shopOutstandingMinor = 0, peopleReceivableMinor = 0, peoplePayableMinor = 0;
+    for (const s of activeShops) shopOutstandingMinor += computeShopSummary(db, s.id).outstandingMinor;
+    for (const p of activePeople) {
+      const ps = computePersonSummary(db, p.id);
+      peopleReceivableMinor += ps.receivableMinor;
+      peoplePayableMinor += ps.payableMinor;
+    }
+
+    return {
+      incomeMinor, expenseMinor,
+      balanceMinor: incomeMinor - expenseMinor,
+      highestExpenseMinor,
+      shopOutstandingMinor, peopleReceivableMinor, peoplePayableMinor,
+      byCategory, bySource, filtered
+    };
+  }
+
+  return { KEY, DEFAULT_CATEGORIES, DEFAULT_SOURCES, toMinor, fromMinor, uid, load, save, computeShopSummary, computePersonSummary, computeDashboard };
 })();
