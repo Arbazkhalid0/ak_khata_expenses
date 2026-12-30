@@ -1,4 +1,4 @@
-const CACHE_NAME = "ak-khata-v8-cache-2";
+const CACHE_NAME = "ak-khata-v8-cache-3";
 const ASSETS = [
   "./",
   "./index.html",
