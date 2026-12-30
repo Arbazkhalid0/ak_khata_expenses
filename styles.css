@@ -165,3 +165,28 @@ body {
 .calc-key.op { background: rgba(233, 190, 85, 0.24); color: #7D5506; }
 .calc-key.eq { background: var(--green); color: #FFFFFF; border: none; }
 .toast { position: fixed; top: 72px; left: 50%; transform: translateX(-50%); background: var(--navy); color: var(--gold-light); padding: 9px 16px; border-radius: 999px; font-size: 0.82rem; font-weight: 700; z-index: 80; }
+.ledger-strip .strip-card {
+  background: linear-gradient(155deg, #FFFDF6 0%, #F6EED6 100%);
+  border: 1.5px solid rgba(184, 135, 36, 0.55);
+  box-shadow: 0 10px 24px rgba(184, 135, 36, 0.14);
+}
+.ledger-strip .strip-card:hover {
+  border-color: var(--gold-deep);
+  transform: translateY(-1px);
+}
+.screen-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 10px 12px;
+  border-radius: 16px;
+  background: linear-gradient(135deg, var(--navy), var(--burgundy));
+  color: #FFFFFF;
+  border: 1px solid rgba(249, 233, 176, 0.35);
+}
+.screen-bar .chip-btn {
+  background: rgba(255, 255, 255, 0.14);
+  color: var(--gold-light);
+  border-color: rgba(249, 233, 176, 0.3);
+}
