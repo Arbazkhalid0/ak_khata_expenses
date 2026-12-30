@@ -1,6 +1,6 @@
 (() => {
   const { toMinor, fromMinor, uid, load, save, computeShopSummary, computePersonSummary, computeDashboard } = AKStorage;
-  const icon = (n) => (typeof AKIcons !== "undefined" ? AKIcons.get(n) : "");
+  const icon = (n, boxed = false) => (typeof AKIcons !== "undefined" ? AKIcons.get(n, boxed) : "");
   const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   const todayISO = () => new Date().toISOString().slice(0, 10);
 
@@ -61,11 +61,11 @@
 
       <section class="ledger-strip">
         <button class="strip-card" id="openShopsTab" type="button">
-          <div class="strip-top"><div class="cat-icon" style="background:rgba(233,190,85,0.2);color:#7a5607;">${icon("shop")}</div><span class="badge-pill badge-pay">${fmtPKR(dash.shopOutstandingMinor)}</span></div>
+          <div class="strip-top">${icon("shop", true)}<span class="badge-pill badge-pay">${fmtPKR(dash.shopOutstandingMinor)}</span></div>
           <div style="font-weight:800;">Shop Udhaar</div>
         </button>
         <button class="strip-card" id="openPeopleTab" type="button">
-          <div class="strip-top"><div class="cat-icon" style="background:var(--green-soft);color:var(--green);">${icon("people")}</div><span class="badge-pill badge-rec">+${fmtPKR(dash.peopleReceivableMinor)}</span></div>
+          <div class="strip-top">${icon("people", true)}<span class="badge-pill badge-rec">+${fmtPKR(dash.peopleReceivableMinor)}</span></div>
           <div class="row-between"><span style="font-weight:800;">People Khata</span><span class="badge-pill badge-pay">-${fmtPKR(dash.peoplePayableMinor)}</span></div>
         </button>
       </section>
@@ -77,8 +77,13 @@
       <section class="cat-grid">
         ${activeCats.map((c) => `
           <button class="cat-card" data-cat-expense="${esc(c.name)}" type="button">
-            <div class="cat-icon" style="background:rgba(16,21,37,0.08);color:#101525;">${icon(c.id)}</div>
-            <div><div style="font-weight:800;font-size:0.88rem;">${esc(c.name)}</div><div class="urdu-note">${esc(c.urdu || "")}</div></div>
+            <div class="cat-row">
+              ${icon(c.id, true)}
+              <div>
+                <div style="font-weight:800;font-size:0.86rem;">${esc(c.name)}</div>
+                <div class="urdu-note">${esc(c.urdu || "")}</div>
+              </div>
+            </div>
           </button>
         `).join("")}
       </section>
@@ -105,8 +110,8 @@
         return `
           <div class="list-card card-udh">
             <div class="row-between">
-              <div style="display:flex;gap:10px;align-items:center;">
-                <div class="cat-icon" style="background:rgba(233,190,85,0.2);color:#7a5607;">${icon("shop")}</div>
+              <div class="cat-row">
+                ${icon("shop", true)}
                 <div><div style="font-weight:800;">${esc(s.name)}</div><div style="font-size:0.76rem;color:var(--muted);">${esc(s.owner || "—")} ${s.phone ? "• " + esc(s.phone) : ""}</div></div>
               </div>
               <span class="badge-pill ${sum.creditMinor > 0 ? "badge-rec" : "badge-pay"}">${sum.creditMinor > 0 ? "Credit " + fmtPKR(sum.creditMinor) : fmtPKR(sum.outstandingMinor)}</span>
@@ -128,8 +133,8 @@
       return `
         <div class="list-card ${sum.netMinor >= 0 ? "card-inc" : "card-exp"}">
           <div class="row-between">
-            <div style="display:flex;gap:10px;align-items:center;">
-              <div class="cat-icon" style="background:var(--green-soft);color:var(--green);">${icon("people")}</div>
+            <div class="cat-row">
+              ${icon("people", true)}
               <div><div style="font-weight:800;">${esc(p.name)}</div><div style="font-size:0.76rem;color:var(--muted);">Rec: ${fmtPKR(sum.receivableMinor)} • Pay: ${fmtPKR(sum.payableMinor)}</div></div>
             </div>
             <span class="badge-pill ${sum.netMinor >= 0 ? "badge-rec" : "badge-pay"}">${sum.netMinor >= 0 ? "Receivable" : "Payable"}</span>
@@ -364,20 +369,21 @@
 
   /* EVENTS */
   document.querySelectorAll(".dock-item").forEach((b) => (b.onclick = () => { activeTab = b.dataset.tab; render(); }));
-  document.getElementById("btnFab").onclick = () => openModal(`
-    <h3 style="margin:0 0 10px;">Quick Actions</h3>
-    <div class="cat-grid">
-      <button class="cat-card" id="qaInc"><strong>+ Income</strong></button>
-      <button class="cat-card" id="qaExp"><strong>- Expense</strong></button>
-      <button class="cat-card" id="qaShop"><strong>Shop Udhaar</strong></button>
-      <button class="cat-card" id="qaPerson"><strong>People Khata</strong></button>
-    </div>
-  `) || (
-    modalCard.querySelector("#qaInc").onclick = () => { closeModal(); openTxModal("income"); },
-    modalCard.querySelector("#qaExp").onclick = () => { closeModal(); openTxModal("expense"); },
-    modalCard.querySelector("#qaShop").onclick = () => { closeModal(); activeTab = "udhaar"; udhaarSub = "add-shop"; render(); },
-    modalCard.querySelector("#qaPerson").onclick = () => { closeModal(); activeTab = "udhaar"; udhaarSub = "add-person"; render(); }
-  );
+  document.getElementById("btnFab").onclick = () => {
+    openModal(`
+      <h3 style="margin:0 0 10px;">Quick Actions</h3>
+      <div class="cat-grid">
+        <button class="cat-card" id="qaInc"><strong>+ Income</strong></button>
+        <button class="cat-card" id="qaExp"><strong>- Expense</strong></button>
+        <button class="cat-card" id="qaShop"><strong>Shop Udhaar</strong></button>
+        <button class="cat-card" id="qaPerson"><strong>People Khata</strong></button>
+      </div>
+    `);
+    modalCard.querySelector("#qaInc").onclick = () => { closeModal(); openTxModal("income"); };
+    modalCard.querySelector("#qaExp").onclick = () => { closeModal(); openTxModal("expense"); };
+    modalCard.querySelector("#qaShop").onclick = () => { closeModal(); activeTab = "udhaar"; udhaarSub = "add-shop"; render(); };
+    modalCard.querySelector("#qaPerson").onclick = () => { closeModal(); activeTab = "udhaar"; udhaarSub = "add-person"; render(); };
+  };
   document.getElementById("btnCalc").onclick = openCalcModal;
   document.getElementById("btnChart").onclick = openReportsModal;
   document.getElementById("btnMenu").onclick = () => toggleDrawer(true);
