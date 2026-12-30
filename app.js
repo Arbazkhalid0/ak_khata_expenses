@@ -38,7 +38,7 @@
     return tx.category || tx.source || "General";
   }
 
-  /* HOME — Exact Layout Preserved */
+  /* HOME */
   function renderHome() {
     const dash = computeDashboard(db, "all");
     const activeCats = db.categories.filter((c) => c.active !== false).slice(0, 6);
@@ -94,80 +94,101 @@
     `;
   }
 
-  /* UDHAAR — Strictly Isolated Shops & People */
+  /* UDHAAR — Simple, Separate & Clean */
   function renderUdhaar() {
-    const tabs = `
-      <div class="row-actions">
-        <button class="chip-btn ${udhaarSub === "shops" ? "active" : ""}" data-usub="shops">🏪 Shops</button>
-        <button class="chip-btn ${udhaarSub === "people" ? "active" : ""}" data-usub="people">👥 People</button>
-        <button class="chip-btn ${udhaarSub === "add-shop" ? "active" : ""}" data-usub="add-shop">+ Shop</button>
-        <button class="chip-btn ${udhaarSub === "add-person" ? "active" : ""}" data-usub="add-person">+ Person</button>
-      </div>`;
-
-    if (udhaarSub === "add-shop") return tabs + renderAccountForm("shop");
-    if (udhaarSub === "add-person") return tabs + renderAccountForm("person");
+    const topBar = `
+      <div class="row-between" style="margin-bottom:4px;">
+        <div class="row-actions">
+          <button class="chip-btn ${udhaarSub === "shops" ? "active" : ""}" data-usub="shops">🏪 Shops</button>
+          <button class="chip-btn ${udhaarSub === "people" ? "active" : ""}" data-usub="people">👥 People</button>
+        </div>
+        <button class="chip-btn active" id="btnQuickAddAcc">${udhaarSub === "shops" ? "+ Shop" : "+ Person"}</button>
+      </div>
+    `;
 
     if (udhaarSub === "shops") {
-      const list = db.shops.filter((s) => !s.archived);
-      return tabs + (list.length ? list.map((s) => {
+      const shops = db.shops.filter((s) => !s.archived);
+      return topBar + (shops.length ? shops.map((s) => {
         const sum = computeShopSummary(db, s.id);
+        const balText = sum.creditMinor > 0 ? `Advance ${fmtPKR(sum.creditMinor)}` : `Due ${fmtPKR(sum.outstandingMinor)}`;
+        const balClass = sum.creditMinor > 0 ? "badge-rec" : "badge-pay";
         return `
-          <div class="list-card card-udh">
+          <div class="list-card card-udh" data-open-shop-sheet="${s.id}" style="cursor:pointer;">
             <div class="row-between">
               <div class="cat-row">
                 ${icon("shop", true)}
-                <div><div style="font-weight:800;">${esc(s.name)}</div><div style="font-size:0.75rem;color:var(--muted);">${esc(s.owner || "—")} • ${sum.count} entries</div></div>
+                <div>
+                  <div style="font-weight:900;font-size:0.95rem;">${esc(s.name)}</div>
+                  <div class="urdu-note">${esc(s.owner || "دکان کھاتہ")} • ${sum.count} اندراج</div>
+                </div>
               </div>
-              <span class="badge-pill ${sum.creditMinor > 0 ? "badge-rec" : "badge-pay"}">${sum.creditMinor > 0 ? "Credit " + fmtPKR(sum.creditMinor) : fmtPKR(sum.outstandingMinor)}</span>
+              <span class="badge-pill ${balClass}">${balText}</span>
             </div>
-            <div class="row-actions">
-              <button class="chip-btn" data-shop-tx="${s.id}" data-tx-mode="shop_udhaar">+ Udhaar Item</button>
-              <button class="chip-btn" data-shop-tx="${s.id}" data-tx-mode="shop_payment">Pay Bill</button>
-              <button class="chip-btn" data-shop-details="${s.id}">Item Ledger</button>
-              <button class="chip-btn" data-edit-acc="shop:${s.id}">Edit</button>
-              <button class="chip-btn danger" data-archive-acc="shop:${s.id}">Archive</button>
+            <div class="row-actions" style="margin-top:4px;">
+              <button class="chip-btn active" data-shop-tx="${s.id}" data-tx-mode="shop_udhaar">+ چیز لکھیں</button>
+              <button class="chip-btn" data-shop-tx="${s.id}" data-tx-mode="shop_payment">بل دیا</button>
             </div>
-          </div>`;
-      }).join("") : `<div class="list-card">No active shops.</div>`);
+          </div>
+        `;
+      }).join("") : `<div class="list-card"><div class="urdu-note">ابھی کوئی دکان شامل نہیں۔ اوپر "+ Shop" دبائیں۔</div></div>`);
     }
 
-    const list = db.people.filter((p) => !p.archived);
-    return tabs + (list.length ? list.map((p) => {
+    const people = db.people.filter((p) => !p.archived);
+    return topBar + (people.length ? people.map((p) => {
       const sum = computePersonSummary(db, p.id);
+      const net = sum.netMinor;
+      const netText = net >= 0 ? `لینے ہیں ${fmtPKR(net)}` : `دینے ہیں ${fmtPKR(Math.abs(net))}`;
+      const netClass = net >= 0 ? "badge-rec" : "badge-pay";
       return `
-        <div class="list-card ${sum.netMinor >= 0 ? "card-inc" : "card-exp"}">
+        <div class="list-card ${net >= 0 ? "card-inc" : "card-exp"}" data-open-person-sheet="${p.id}" style="cursor:pointer;">
           <div class="row-between">
             <div class="cat-row">
               ${icon("people", true)}
-              <div><div style="font-weight:800;">${esc(p.name)}</div><div style="font-size:0.75rem;color:var(--muted);">Gave: ${fmtPKR(sum.gaveMinor)} • Took: ${fmtPKR(sum.tookMinor)}</div></div>
+              <div>
+                <div style="font-weight:900;font-size:0.95rem;">${esc(p.name)}</div>
+                <div class="urdu-note">دیے ${fmtPKR(sum.gaveMinor)} • لیے ${fmtPKR(sum.tookMinor)}</div>
+              </div>
             </div>
-            <span class="badge-pill ${sum.netMinor >= 0 ? "badge-rec" : "badge-pay"}">${sum.netMinor >= 0 ? "Rec " + fmtPKR(sum.receivableMinor) : "Pay " + fmtPKR(sum.payableMinor)}</span>
+            <span class="badge-pill ${netClass}">${netText}</span>
           </div>
-          <div class="row-actions">
-            <button class="chip-btn" data-person-tx="${p.id}" data-tx-mode="person_gave">Gave</button>
-            <button class="chip-btn" data-person-tx="${p.id}" data-tx-mode="person_took">Took</button>
-            <button class="chip-btn" data-person-tx="${p.id}" data-tx-mode="person_received">Got Back</button>
-            <button class="chip-btn" data-person-tx="${p.id}" data-tx-mode="person_paid">Paid Back</button>
-            <button class="chip-btn" data-person-details="${p.id}">Ledger</button>
+          <div class="row-actions" style="margin-top:4px;">
+            <button class="chip-btn active" data-person-tx="${p.id}" data-tx-mode="person_gave">پیسے دیے</button>
+            <button class="chip-btn" data-person-tx="${p.id}" data-tx-mode="person_took">پیسے لیے</button>
           </div>
-        </div>`;
-    }).join("") : `<div class="list-card">No active people.</div>`);
+        </div>
+      `;
+    }).join("") : `<div class="list-card"><div class="urdu-note">ابھی کوئی فرد شامل نہیں۔ اوپر "+ Person" دبائیں۔</div></div>`);
   }
 
-  function renderAccountForm(type, existing = null) {
-    return `
-      <form class="list-card" id="accForm" data-acc-type="${type}" data-acc-id="${existing ? esc(existing.id) : ""}">
-        <div style="font-weight:800;">${existing ? "Edit" : "Add"} ${type === "shop" ? "Shop" : "Person"}</div>
+  function openQuickAddAccount(type, existing = null) {
+    openModal(`
+      <h3 style="margin:0 0 10px;">${existing ? "Edit" : "New"} ${type === "shop" ? "Shop" : "Person"}</h3>
+      <form id="quickAccForm">
         <div class="field"><label>Name *</label><input name="name" required value="${esc(existing?.name || "")}" /></div>
-        ${type === "shop" ? `<div class="field"><label>Owner Name</label><input name="owner" value="${esc(existing?.owner || "")}" /></div>` : ""}
-        <div class="field"><label>Phone</label><input name="phone" value="${esc(existing?.phone || "")}" /></div>
-        <div class="field"><label>Address</label><input name="address" value="${esc(existing?.address || "")}" /></div>
-        <div class="field"><label>Notes</label><input name="notes" value="${esc(existing?.notes || "")}" /></div>
-        <button class="btn-primary" type="submit">Save ${type === "shop" ? "Shop" : "Person"}</button>
-      </form>`;
+        ${type === "shop" ? `<div class="field"><label>Owner / Notes</label><input name="owner" value="${esc(existing?.owner || "")}" /></div>` : `<div class="field"><label>Phone / Notes</label><input name="phone" value="${esc(existing?.phone || "")}" /></div>`}
+        <button class="btn-primary" type="submit">Save</button>
+      </form>
+    `);
+    modalCard.querySelector("#quickAccForm").onsubmit = (e) => {
+      e.preventDefault();
+      const fd = new FormData(e.target);
+      const name = String(fd.get("name") || "").trim();
+      if (!name) return toast("Name required");
+      const list = type === "shop" ? db.shops : db.people;
+      const payload = {
+        name,
+        owner: String(fd.get("owner") || existing?.owner || "").trim(),
+        phone: String(fd.get("phone") || existing?.phone || "").trim(),
+        address: existing?.address || "",
+        notes: existing?.notes || ""
+      };
+      if (existing) Object.assign(existing, payload);
+      else list.push({ id: uid(type), type, ...payload, createdAt: Date.now(), archived: false });
+      closeModal(); commit(); toast("Saved");
+    };
   }
 
-  /* CATEGORY LEDGER MODAL — Inside Category Expenses */
+  /* CATEGORY LEDGER */
   function openCategoryLedger(catName) {
     const txs = db.transactions.filter((t) => t.type === "expense" && t.category === catName).sort((a, b) => b.createdAt - a.createdAt);
     const total = txs.reduce((s, t) => s + t.amountMinor, 0);
@@ -205,7 +226,7 @@
     }));
   }
 
-  /* TRANSACTION MODAL (Includes Item Name & Place for Shop / Category) */
+  /* TRANSACTION MODAL */
   function openTxModal(mode, accountId = null, existingTx = null, presetCat = "") {
     const activeMode = existingTx ? existingTx.type : mode;
     const isExpense = activeMode === "expense";
@@ -259,7 +280,7 @@
     };
   }
 
-  /* HISTORY, SETTINGS, REPORTS, CALCULATOR */
+  /* HISTORY & SETTINGS */
   function renderHistory() {
     const filters = [["all","All"],["income","Income"],["expense","Expenses"],["shop_udhaar","Shop Udhaar"],["shop_payment","Shop Paid"],["person_gave","Gave"],["person_took","Took"],["settlement","Settled"]];
     const q = historySearch.trim().toLowerCase();
@@ -342,8 +363,8 @@
     openModal(`<h3 style="margin:0 0 10px;">Quick Actions</h3><div class="cat-grid"><button class="cat-card" id="qaInc"><strong>💵 + Income</strong></button><button class="cat-card" id="qaExp"><strong>🧾 - Expense</strong></button><button class="cat-card" id="qaShop"><strong>🏪 Shop Udhaar</strong></button><button class="cat-card" id="qaPerson"><strong>👥 People Khata</strong></button></div>`);
     modalCard.querySelector("#qaInc").onclick = () => { closeModal(); openTxModal("income"); };
     modalCard.querySelector("#qaExp").onclick = () => { closeModal(); openTxModal("expense"); };
-    modalCard.querySelector("#qaShop").onclick = () => { closeModal(); activeTab = "udhaar"; udhaarSub = "add-shop"; render(); };
-    modalCard.querySelector("#qaPerson").onclick = () => { closeModal(); activeTab = "udhaar"; udhaarSub = "add-person"; render(); };
+    modalCard.querySelector("#qaShop").onclick = () => { closeModal(); activeTab = "udhaar"; udhaarSub = "shops"; render(); openQuickAddAccount("shop"); };
+    modalCard.querySelector("#qaPerson").onclick = () => { closeModal(); activeTab = "udhaar"; udhaarSub = "people"; render(); openQuickAddAccount("person"); };
   };
   document.getElementById("btnCalc").onclick = openCalcModal;
   document.getElementById("btnChart").onclick = openReportsModal;
@@ -354,53 +375,80 @@
     toggleDrawer(false); const a = b.dataset.action;
     if (a === "open-income") openTxModal("income");
     if (a === "open-expense") openTxModal("expense");
-    if (a === "open-shop") { activeTab = "udhaar"; udhaarSub = "add-shop"; render(); }
-    if (a === "open-person") { activeTab = "udhaar"; udhaarSub = "add-person"; render(); }
+    if (a === "open-shop") { activeTab = "udhaar"; udhaarSub = "shops"; render(); openQuickAddAccount("shop"); }
+    if (a === "open-person") { activeTab = "udhaar"; udhaarSub = "people"; render(); openQuickAddAccount("person"); }
     if (a === "open-reports") openReportsModal();
     if (a === "export-json") exportJSON();
     if (a === "export-csv") exportCSV();
   }));
 
-  mainContent.addEventListener("submit", (e) => {
-    if (e.target.id === "accForm") {
-      e.preventDefault(); const fd = new FormData(e.target); const type = e.target.dataset.accType; const editId = e.target.dataset.accId;
-      const list = type === "shop" ? db.shops : db.people;
-      const payload = { name: String(fd.get("name")).trim(), owner: String(fd.get("owner") || "").trim(), phone: String(fd.get("phone") || "").trim(), address: String(fd.get("address") || "").trim(), notes: String(fd.get("notes") || "").trim() };
-      if (!payload.name) return toast("Name required");
-      if (editId) { const acc = list.find((x) => x.id === editId); if (acc) Object.assign(acc, payload); }
-      else list.push({ id: uid(type), type, ...payload, createdAt: Date.now(), archived: false });
-      udhaarSub = type === "shop" ? "shops" : "people"; commit(); toast("Saved");
-    }
-  });
   mainContent.addEventListener("input", (e) => { if (e.target.id === "histSearchInput") { historySearch = e.target.value; render(); const el = document.getElementById("histSearchInput"); if (el) { el.focus(); el.setSelectionRange(el.value.length, el.value.length); } } });
+
   mainContent.addEventListener("click", (e) => {
     const detail = e.target.closest("[data-tx-detail]");
     if (detail && !e.target.closest("button")) {
       const t = db.transactions.find((x) => x.id === detail.dataset.txDetail);
-      if (t) openModal(`<h3 style="margin:0 0 8px;">Details</h3><div class="list-card"><div><strong>Item/Desc:</strong> ${esc(t.description)}</div><div><strong>Account:</strong> ${esc(accountName(t))}</div><div><strong>Amount:</strong> ${fmtPKR(t.amountMinor)}</div><div><strong>Date:</strong> ${esc(t.date)}</div><div><strong>Place:</strong> ${esc(t.place || "—")}</div><div><strong>Notes:</strong> ${esc(t.notes || "—")}</div></div><div class="row-actions" style="margin-top:10px;"><button class="chip-btn" id="edT">Edit</button><button class="chip-btn danger" id="dlT">Delete</button></div>`),
-      modalCard.querySelector("#edT").onclick = () => { closeModal(); openTxModal(t.type, t.accountId, t); },
-      modalCard.querySelector("#dlT").onclick = () => { if (db.settings.confirmDelete && !confirm("Delete transaction?")) return; db.transactions = db.transactions.filter((x) => x.id !== t.id); closeModal(); commit(); toast("Deleted"); };
+      if (t) {
+        openModal(`<h3 style="margin:0 0 8px;">Details</h3><div class="list-card"><div><strong>Item/Desc:</strong> ${esc(t.description)}</div><div><strong>Account:</strong> ${esc(accountName(t))}</div><div><strong>Amount:</strong> ${fmtPKR(t.amountMinor)}</div><div><strong>Date:</strong> ${esc(t.date)}</div><div><strong>Place:</strong> ${esc(t.place || "—")}</div><div><strong>Notes:</strong> ${esc(t.notes || "—")}</div></div><div class="row-actions" style="margin-top:10px;"><button class="chip-btn" id="edT">Edit</button><button class="chip-btn danger" id="dlT">Delete</button></div>`);
+        modalCard.querySelector("#edT").onclick = () => { closeModal(); openTxModal(t.type, t.accountId, t); };
+        modalCard.querySelector("#dlT").onclick = () => { if (db.settings.confirmDelete && !confirm("Delete transaction?")) return; db.transactions = db.transactions.filter((x) => x.id !== t.id); closeModal(); commit(); toast("Deleted"); };
+      }
       return;
     }
+
     const t = e.target.closest("button,label"); if (!t) return;
+    if (t.id === "btnQuickAddAcc") return openQuickAddAccount(udhaarSub === "shops" ? "shop" : "person");
     if (t.id === "heroAddIncome") return openTxModal("income");
     if (t.id === "heroAddExpense") return openTxModal("expense");
     if (t.id === "openShopsTab") { activeTab = "udhaar"; udhaarSub = "shops"; return render(); }
     if (t.id === "openPeopleTab") { activeTab = "udhaar"; udhaarSub = "people"; return render(); }
     if (t.dataset.usub) { udhaarSub = t.dataset.usub; return render(); }
     if (t.dataset.openCat) return openCategoryLedger(t.dataset.openCat);
-    if (t.dataset.shopTx) return openTxModal(t.dataset.txMode, t.dataset.shopTx);
-    if (t.dataset.personTx) return openTxModal(t.dataset.txMode, t.dataset.personTx);
-    if (t.dataset.shopDetails) {
-      const s = db.shops.find((x) => x.id === t.dataset.shopDetails); const sum = computeShopSummary(db, s.id);
-      return openModal(`<h3 style="margin:0 0 8px;">${esc(s.name)} — Item Ledger</h3><div class="list-card">Udhaar: ${fmtPKR(sum.totalUdhaarMinor)} • Paid: ${fmtPKR(sum.totalPaidMinor)} • Balance: ${fmtPKR(sum.outstandingMinor)}</div><div style="margin-top:10px;">${sum.transactions.map((x) => `<div class="list-card"><strong>${esc(x.description)}</strong> — ${fmtPKR(x.amountMinor)} <span class="urdu-note">${esc(x.type)} • ${esc(x.date)}</span></div>`).join("") || "No records"}</div>`);
+    if (t.dataset.shopTx) { e.stopPropagation(); return openTxModal(t.dataset.txMode, t.dataset.shopTx); }
+    if (t.dataset.personTx) { e.stopPropagation(); return openTxModal(t.dataset.txMode, t.dataset.personTx); }
+
+    const shopCard = e.target.closest("[data-open-shop-sheet]");
+    if (shopCard) {
+      const s = db.shops.find((x) => x.id === shopCard.dataset.openShopSheet);
+      if (!s) return;
+      const sum = computeShopSummary(db, s.id);
+      openModal(`
+        <div class="row-between" style="margin-bottom:8px;">
+          <h3 style="margin:0;">${esc(s.name)}</h3>
+          <div class="row-actions">
+            <button class="chip-btn" id="editShopBtn">Edit</button>
+            <button class="chip-btn danger" id="archShopBtn">Archive</button>
+          </div>
+        </div>
+        <div class="list-card">Due: <strong>${fmtPKR(sum.outstandingMinor)}</strong> • Paid: <strong>${fmtPKR(sum.totalPaidMinor)}</strong></div>
+        <div style="margin-top:10px;">${sum.transactions.map((x) => `<div class="list-card"><strong>${esc(x.description)}</strong> — ${fmtPKR(x.amountMinor)} <span class="urdu-note">${esc(x.type)} • ${esc(x.date)}</span></div>`).join("") || "No records"}</div>
+      `);
+      modalCard.querySelector("#editShopBtn").onclick = () => { closeModal(); openQuickAddAccount("shop", s); };
+      modalCard.querySelector("#archShopBtn").onclick = () => { if (db.settings.confirmDelete && !confirm("Archive shop?")) return; s.archived = true; closeModal(); commit(); toast("Archived"); };
+      return;
     }
-    if (t.dataset.personDetails) {
-      const p = db.people.find((x) => x.id === t.dataset.personDetails); const sum = computePersonSummary(db, p.id);
-      return openModal(`<h3 style="margin:0 0 8px;">${esc(p.name)} — Ledger</h3><div class="list-card">Gave: ${fmtPKR(sum.gaveMinor)} • Took: ${fmtPKR(sum.tookMinor)} • Got: ${fmtPKR(sum.recvMinor)} • Paid: ${fmtPKR(sum.paidMinor)}</div><div style="margin-top:10px;">${sum.transactions.map((x) => `<div class="list-card"><strong>${esc(x.type)}</strong> — ${fmtPKR(x.amountMinor)} <span class="urdu-note">${esc(x.date)}</span></div>`).join("") || "No records"}</div>`);
+
+    const personCard = e.target.closest("[data-open-person-sheet]");
+    if (personCard) {
+      const p = db.people.find((x) => x.id === personCard.dataset.openPersonSheet);
+      if (!p) return;
+      const sum = computePersonSummary(db, p.id);
+      openModal(`
+        <div class="row-between" style="margin-bottom:8px;">
+          <h3 style="margin:0;">${esc(p.name)}</h3>
+          <div class="row-actions">
+            <button class="chip-btn" id="editPersonBtn">Edit</button>
+            <button class="chip-btn danger" id="archPersonBtn">Archive</button>
+          </div>
+        </div>
+        <div class="list-card">Gave: <strong>${fmtPKR(sum.gaveMinor)}</strong> • Took: <strong>${fmtPKR(sum.tookMinor)}</strong></div>
+        <div style="margin-top:10px;">${sum.transactions.map((x) => `<div class="list-card"><strong>${esc(x.type)}</strong> — ${fmtPKR(x.amountMinor)} <span class="urdu-note">${esc(x.date)}</span></div>`).join("") || "No records"}</div>
+      `);
+      modalCard.querySelector("#editPersonBtn").onclick = () => { closeModal(); openQuickAddAccount("person", p); };
+      modalCard.querySelector("#archPersonBtn").onclick = () => { if (db.settings.confirmDelete && !confirm("Archive person?")) return; p.archived = true; closeModal(); commit(); toast("Archived"); };
+      return;
     }
-    if (t.dataset.editAcc) { const [type, id] = t.dataset.editAcc.split(":"); const acc = (type === "shop" ? db.shops : db.people).find((x) => x.id === id); if (acc) { activeTab = "udhaar"; udhaarSub = type === "shop" ? "shops" : "people"; mainContent.innerHTML = renderAccountForm(type, acc); } }
-    if (t.dataset.archiveAcc) { const [type, id] = t.dataset.archiveAcc.split(":"); if (db.settings.confirmDelete && !confirm("Archive account? Past transactions stay safe.")) return; const acc = (type === "shop" ? db.shops : db.people).find((x) => x.id === id); if (acc) { acc.archived = true; commit(); toast("Archived"); } }
+
     if (t.dataset.restoreAcc) { const [type, id] = t.dataset.restoreAcc.split(":"); const acc = (type === "shop" ? db.shops : db.people).find((x) => x.id === id); if (acc) { acc.archived = false; commit(); toast("Restored"); } }
     if (t.dataset.hfilter) { historyFilter = t.dataset.hfilter; return render(); }
     if (t.id === "btnExportJson") return exportJSON();
