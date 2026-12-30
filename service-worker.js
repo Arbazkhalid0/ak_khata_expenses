@@ -1,8 +1,9 @@
-const CACHE_NAME = "ak-khata-v6-cache-1";
+const CACHE_NAME = "ak-khata-v7-cache-1";
 const ASSETS = [
   "./",
   "./index.html",
   "./styles.css",
+  "./icons.js",
   "./storage.js",
   "./charts.js",
   "./app.js",
@@ -32,7 +33,7 @@ self.addEventListener("fetch", (event) => {
       if (cached) return cached;
       return fetch(event.request).then((resp) => {
         const copy = resp.clone();
-        caches.open(CACHE_NAME).then((cache) => cache.put(event.request, copy));
+        caches.open(CACHE.NAME || CACHE_NAME).then((cache) => cache.put(event.request, copy));
         return resp;
       }).catch(() => caches.match("./index.html"));
     })
