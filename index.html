@@ -3,92 +3,57 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <meta name="theme-color" content="#0B1324" />
+  <meta name="theme-color" content="#090f1d" />
   <title>AK Khata — Expense & Udhaar Manager</title>
-  <link rel="stylesheet" href="styles.css" />
   <link rel="manifest" href="manifest.json" />
-<link rel="apple-touch-icon" href="icon-192.png" />
+  <link rel="apple-touch-icon" href="icon-192.png" />
+  <link rel="stylesheet" href="styles.css" />
 </head>
 <body>
   <div id="app" class="app-shell">
-    <!-- Top Header -->
     <header class="top-header">
       <button id="btnMenu" class="icon-btn" type="button" aria-label="Open Menu">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round">
-          <path d="M3 7h18M3 12h14M3 17h18" />
-        </svg>
+        <span class="js-icon" data-icon="menu"></span>
       </button>
       <div class="brand-wrap">
         <span class="brand-title">AK Khata</span>
-        <span class="brand-sub">Expense &amp; Udhaar</span>
+        <span class="brand-sub">Editorial Ledger • کھاتہ</span>
       </div>
       <div class="header-actions">
         <button id="btnCalc" class="icon-btn" type="button" aria-label="Calculator" title="Calculator">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <rect x="4" y="2" width="16" height="20" rx="2.5" />
-            <line x1="8" y1="6" x2="16" y2="6" />
-            <circle cx="8.5" cy="11" r="1" fill="currentColor" />
-            <circle cx="12" cy="11" r="1" fill="currentColor" />
-            <circle cx="15.5" cy="11" r="1" fill="currentColor" />
-            <circle cx="8.5" cy="15" r="1" fill="currentColor" />
-            <circle cx="12" cy="15" r="1" fill="currentColor" />
-            <circle cx="15.5" cy="15" r="1" fill="currentColor" />
-          </svg>
+          <span class="js-icon" data-icon="calc"></span>
         </button>
         <button id="btnChart" class="icon-btn accent-gold" type="button" aria-label="Analytics Chart" title="Analytics">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M3 3v18h18" />
-            <path d="M7 15l4-5 4 3 5-7" />
-          </svg>
+          <span class="js-icon" data-icon="chart"></span>
         </button>
       </div>
     </header>
 
-    <!-- Main View Container -->
     <main id="mainContent" class="main-content"></main>
 
-    <!-- Floating Bottom Navigation Dock -->
     <nav class="floating-dock" aria-label="Primary Navigation">
       <button class="dock-item active" data-tab="home" type="button">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-          <path d="M3 10.5L12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1v-9.5z" />
-        </svg>
+        <span class="js-icon" data-icon="home"></span>
         <span>Home</span>
       </button>
-
       <button class="dock-item" data-tab="udhaar" type="button">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-          <path d="M4 6h16v12H4z" rx="2" />
-          <path d="M4 10h16M8 14h4" />
-        </svg>
+        <span class="js-icon" data-icon="udhaar"></span>
         <span>Udhaar</span>
       </button>
-
       <button id="btnFab" class="dock-fab" type="button" aria-label="Quick Add">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round">
-          <path d="M12 5v14M5 12h14" />
-        </svg>
+        <span class="js-icon" data-icon="plus"></span>
       </button>
-
       <button class="dock-item" data-tab="history" type="button">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-          <circle cx="12" cy="12" r="9" />
-          <path d="M12 7v5l3 2" />
-        </svg>
+        <span class="js-icon" data-icon="history"></span>
         <span>History</span>
       </button>
-
       <button class="dock-item" data-tab="settings" type="button">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-          <circle cx="12" cy="12" r="3" />
-          <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z" />
-        </svg>
+        <span class="js-icon" data-icon="settings"></span>
         <span>Settings</span>
       </button>
     </nav>
   </div>
 
-  <!-- Side Drawer -->
   <div id="drawerBackdrop" class="backdrop hidden"></div>
   <aside id="sideDrawer" class="drawer" aria-label="Side Menu">
     <div class="drawer-head">
@@ -99,24 +64,22 @@
       </div>
     </div>
     <div class="drawer-list">
-      <button class="drawer-link" data-action="open-income">Add Income <span class="urdu-note">آمدنی شامل کریں</span></button>
-      <button class="drawer-link" data-action="open-expense">Add Expense <span class="urdu-note">خرچ درج کریں</span></button>
+      <button class="drawer-link" data-action="open-income">Add Income <span class="urdu-note">آمدنی</span></button>
+      <button class="drawer-link" data-action="open-expense">Add Expense <span class="urdu-note">خرچ</span></button>
       <button class="drawer-link" data-action="open-shop">Add Shop <span class="urdu-note">نئی دکان</span></button>
       <button class="drawer-link" data-action="open-person">Add Person <span class="urdu-note">نیا شخص</span></button>
-      <button class="drawer-link" data-action="open-chart">Dual-Line Chart <span class="urdu-note">آمدنی بمقابلہ خرچ</span></button>
-      <button class="drawer-link" data-action="export-json">Backup JSON <span class="urdu-note">ڈیٹا محفوظ کریں</span></button>
+      <button class="drawer-link" data-action="open-chart">Dual-Line Chart <span class="urdu-note">رپورٹ</span></button>
+      <button class="drawer-link" data-action="export-json">Backup JSON <span class="urdu-note">بیک اپ</span></button>
     </div>
   </aside>
 
-  <!-- Modal Host -->
   <div id="modalBackdrop" class="backdrop hidden">
     <div id="modalCard" class="modal-card" role="dialog" aria-modal="true"></div>
   </div>
 
-  <!-- Toast -->
   <div id="toast" class="toast hidden"></div>
-  
-<script src="icons.js"></script>
+
+  <script src="icons.js"></script>
   <script src="storage.js"></script>
   <script src="charts.js"></script>
   <script src="app.js"></script>
